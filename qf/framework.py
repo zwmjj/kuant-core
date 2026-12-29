@@ -1,6 +1,7 @@
 """Framework entry point - swap strategies with a single line."""
 import sys
-sys.stdout.reconfigure(encoding='utf-8')
+if hasattr(sys.stdout, 'reconfigure'):  # absent in Jupyter
+    sys.stdout.reconfigure(encoding='utf-8')
 import warnings; warnings.filterwarnings('ignore')
 
 from qf.data import prepare_data

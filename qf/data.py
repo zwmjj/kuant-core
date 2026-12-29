@@ -1,6 +1,5 @@
 """Data loading - WRDS + caching + delisting handling"""
 import os, pickle, warnings
-import wrds
 import pandas as pd
 import numpy as np
 from datetime import datetime
@@ -15,6 +14,14 @@ class DataLoader:
         pwd = os.environ.get('WRDS_PASSWORD', '')
         if not user or not pwd:
             print("  WRDS凭证未设置，使用纯缓存模式")
+            self.db = None
+            return
+        try:
+            # Optional dependency (pip extra: us-data). Imported here so that
+            # `import qf` works on a core-only install.
+            import wrds
+        except ImportError:
+            print("  wrds is not installed (extra: us-data); using cache-only mode")
             self.db = None
             return
         try:
