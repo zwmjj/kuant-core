@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kuant-core"
 version = "0.3.0"
-description = "Production-grade quantitative research framework: event-driven backtester, factor library, risk toolkit, walk-forward CV, and multi-asset portfolio construction."
+description = "Quantitative research framework: event-driven backtester, factor library, risk toolkit, walk-forward CV, and multi-asset portfolio construction."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
