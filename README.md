@@ -1,6 +1,6 @@
 # kuant-core
 
-Production-grade quantitative research framework. Event-driven backtester,
+Quantitative research framework. Event-driven backtester,
 factor library, risk toolkit, walk-forward CV, multi-asset portfolio
 construction. Extracted from the Kuant research platform as a
 standalone pip-installable library.
@@ -15,8 +15,8 @@ complete quant research platform. Total ~55,000 LOC, MIT licensed.
 | [`alt-data-research`](https://github.com/zwmjj/alt-data-research) | SEC NLP + 13F alt-data alpha — combined ICIR 0.80 in-sample; component signs fitted on the same sample, so the t-stat is not a significance test | ~2.5k |
 | [`kuant-research`](https://github.com/zwmjj/kuant-research) | 14 reproducible empirical studies with committed expected outputs | ~3k |
 | **`kuant-core`** (this repo) | Production quant research library — 28+ factors, walk-forward CV, 5 cost models, US + CN A-share | ~20k |
-| [`kuant-strategies`](https://github.com/zwmjj/kuant-strategies) | 25+ strategies built on kuant-core: momentum, mean-rev, crypto, options, ML, alt-data | ~17k |
-| [`kuant-api`](https://github.com/zwmjj/kuant-api) | FastAPI research backend — 20 routers, Monaco IDE, WebSocket, JWT auth | ~5k |
+| [`kuant-strategies`](https://github.com/zwmjj/kuant-strategies) | 24 modules built on kuant-core: momentum, mean-rev, crypto, options, ML, alt-data | ~17k |
+| [`kuant-api`](https://github.com/zwmjj/kuant-api) | FastAPI research backend — 16 routers, Monaco IDE backend, HMAC token auth | ~5k |
 | [`kuant-web`](https://github.com/zwmjj/kuant-web) | Next.js 16 + Tailwind + Recharts dashboard — 20 panels | ~7k |
 
 ## Scope
@@ -51,49 +51,64 @@ complete quant research platform. Total ~55,000 LOC, MIT licensed.
 
 ## Install
 
+Not published on PyPI. Install from GitHub:
+
 ```bash
 # core only (numpy + pandas + scipy + matplotlib + sklearn + statsmodels)
-pip install kuant-core
+pip install "kuant-core @ git+https://github.com/zwmjj/kuant-core.git"
 
-# with US data plumbing (WRDS + pandas-datareader + yfinance)
-pip install "kuant-core[us-data]"
-
-# with China A-share data
-pip install "kuant-core[cn-data]"
-
-# with ML factor blending (LightGBM + XGBoost)
-pip install "kuant-core[ml]"
-
-# the works
-pip install "kuant-core[full]"
+# with extras: us-data (WRDS, yfinance), cn-data, ml, alpaca, or full
+pip install "kuant-core[us-data] @ git+https://github.com/zwmjj/kuant-core.git"
 ```
 
 ## Quickstart
 
-```python
-from qf import Framework
-from qf import build_factor_signal, run_event_driven
+Runs offline on synthetic data, with no credentials
+([`examples/02_offline_synthetic.py`](examples/02_offline_synthetic.py)):
 
-# Build a monthly-rebalanced US equity backtest in 4 lines
-framework = Framework()
-framework.run(
-    signal_fn=lambda data: build_factor_signal('mom12', data),
-    factor_name='12-month momentum',
-)
+```bash
+git clone https://github.com/zwmjj/kuant-core && cd kuant-core
+pip install .
+python examples/02_offline_synthetic.py
 ```
 
-Or drop to the lower-level API:
+On real data, with WRDS credentials (`WRDS_USERNAME` / `WRDS_PASSWORD`)
+and the `us-data` extra:
 
 ```python
-from qf.data import prepare_data
-from qf.signals import build_factor_signal
-from qf.backtest import run_event_driven
+from qf import prepare_data, build_factor_signal, run_event_driven
 
 data = prepare_data()                           # WRDS CRSP + Compustat
 signal = build_factor_signal('gpa', data)       # gross profitability
 result, metrics = run_event_driven(data, signal, turnover_penalty=0.25)
 print(f"Sharpe={metrics['sharpe']:.3f}, CAGR={metrics['cagr']:.2%}")
 ```
+
+`Framework().run(strategy)` runs the full pipeline (backtest, attribution,
+gate checks, stress test, report) for any `BaseStrategy` instance.
+
+## What a reported figure is, and is not
+
+- **Backtest output, not a track record.** Nothing here is a live or
+  paper-traded result.
+- **Costs are modelled.** `run_event_driven` charges commission, spread,
+  impact and short borrow through `ExecutionHandler`, using the parameters
+  you pass. It does not know your real fills.
+- **Out-of-sample only if you make it so.** `run_event_driven` reports the
+  full sample. Use `WalkForwardCV` for a walk-forward split.
+- **The synthetic example has no edge by construction.** Its Sharpe ratio
+  shows that the code runs and nothing more.
+
+## Markets
+
+- **US equities:** `qf/data.py` (CRSP, Compustat, yfinance).
+- **China A-shares:** `qf/data_cn.py` (CSI 300 constituents, monthly) and
+  `qf/data_cn_intraday.py` (minute bars).
+- **Not covered:** futures contracts. There is no roll, basis or margin
+  model.
+
+For a finished US versus China comparison with committed data, see
+[study 11 in `kuant-research`](https://github.com/zwmjj/kuant-research/tree/main/research/11_cross_market_robustness).
 
 ## Design notes
 
@@ -131,10 +146,10 @@ print(f"Sharpe={metrics['sharpe']:.3f}, CAGR={metrics['cagr']:.2%}")
 - **Live order execution** (`live_executor.py`, `alpaca_bridge.py`) —
   kept private in the `kuant` platform. This library is for research
   and backtesting; live trading needs its own operational discipline
-  that doesn't belong in a public pypi package.
+  that doesn't belong in a public package.
 - **Per-strategy implementations** — see the companion
   [`kuant-strategies`](https://github.com/zwmjj/kuant-strategies)
-  repo for 25+ strategies that depend on this library.
+  repo for the strategy modules that depend on this library.
 - **Web UI, FastAPI backend, scheduled cron** — see
   [`kuant-api`](https://github.com/zwmjj/kuant-api) and
   [`kuant-web`](https://github.com/zwmjj/kuant-web).
