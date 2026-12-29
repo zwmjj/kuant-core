@@ -39,3 +39,21 @@ def test_risk_module():
     summary = gc.summary()
     assert summary["n_pass"] == 1
     assert summary["n_total"] == 1
+
+
+def test_import_without_wrds():
+    """`import qf` must work on a core-only install."""
+    import subprocess
+    import sys
+    code = "import sys; sys.modules['wrds'] = None; import qf"
+    subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_offline_example_runs():
+    """The README quickstart must keep working."""
+    import math
+    import pathlib
+    import runpy
+    path = pathlib.Path(__file__).parents[1] / "examples" / "02_offline_synthetic.py"
+    metrics = runpy.run_path(str(path))["main"]()
+    assert math.isfinite(metrics["sharpe"])
